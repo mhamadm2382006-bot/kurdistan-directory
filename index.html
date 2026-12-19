@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ڕێبەر و ڕیکلامی کوردستان</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #4b5563;
+      --border: #e5e7eb;
+      --primary: #0f766e;
+      --vip: #b45309;
+      --vip-bg: #fef3c7;
+    }
+    body.dark {
+      --bg: #0b1120;
+      --card: #111827;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --border: #1f2937;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--card); border-bottom: 1px solid var(--border);
+      padding: 12px 16px; display: flex; gap: 8px; flex-wrap: wrap;
+      align-items: center; justify-content: space-between;
+    }
+    h1 { margin: 0; font-size: 18px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, input, select, textarea {
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 12px; font-size: 14px; background: var(--card); color: var(--text);
+    }
+    button { cursor: pointer; font-weight: 600; }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .container { max-width: 960px; margin: 16px auto; padding: 0 14px; }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .badge-vip {
+      display: inline-block; background: var(--vip-bg); color: var(--vip);
+      padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    }
+    .muted { color: var(--muted); font-size: 13px; }
+    .owner-box {
+      margin-top: 24px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px; text-align: center;
+    }
+    .socials { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 12px 0; }
+    .social-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border);
+      text-decoration: none; color: var(--text); font-size: 14px; font-weight: 600;
+    }
+    .panel {
+      display: none; margin-top: 16px; background: var(--card);
+      border: 1px solid var(--border); border-radius: 16px; padding: 16px;
+    }
+    .panel.open { display: block; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .error { color: #dc2626; font-size: 13px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ڕێبەر و ڕیکلامی کوردستان</h1>
+    <div class="actions">
+      <button onclick="toggleDark()">🌓</button>
+      <button onclick="togglePanel('pricing')">نرخی پاکێجەکان (FIB)</button>
+      <button onclick="togglePanel('request')">+ داوای ڕیکلام</button>
+      <button class="btn-primary" onclick="togglePanel('admin')">ئەدمین</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="filters">
+      <input id="searchInput" placeholder="گەڕان بە ناو..." oninput="render()" />
+      <select id="cityFilter" onchange="render()">
+        <option value="">هەموو شارەکان</option>
+        <option value="کۆیە">کۆیە</option>
+        <option value="تەق تەق">تەق تەق</option>
+        <option value="گەرمک">گەرمک</option>
+        <option value="هەولێر">هەولێر</option>
+        <option value="سلێمانی">سلێمانی</option>
+      </select>
+    </div>
+
+    <div id="grid" class="grid"></div>
+
+    <section id="pricing" class="panel">
+      <h3>پاکێج و نرخی ڕیکلام — پارەدان تەنیا بە FIB</h3>
+      <ul>
+        <li><strong>VIP:</strong> ١ هەفتە 15,000 دینار | ١ مانگ 30,000 دینار</li>
+        <li><strong>ئاسایی:</strong> ١ هەفتە 8,000 دینار | ١ مانگ 15,000 دینار</li>
+      </ul>
+      <p class="muted">دوای ناردنی داواکاری، حەواڵەی FIB ئەنجام بدە و چاوەڕێی پەسەندکردنی ئەدمین بە.</p>
+    </section>
+
+    <section id="request" class="panel">
+      <h3>ناردنی داوای ڕیکلام (تەنیا FIB)</h3>
+      <div class="row">
+        <input id="reqName" placeholder="ناوی شوێن یان بازرگانی" />
+        <select id="reqCity">
+          <option>کۆیە</option><option>تەق تەق</option><option>گەرمک</option>
+          <option>هەولێر</option><option>سلێمانی</option>
+        </select>
+        <select id="reqPlan">
+          <option value="VIP - 1 هەفتە (15,000)">VIP - ١ هەفتە (15,000)</option>
+          <option value="VIP - 1 مانگ (30,000)">VIP - ١ مانگ (30,000)</option>
+          <option value="ئاسایی - 1 هەفتە (8,000)">ئاسایی - ١ هەفتە (8,000)</option>
+          <option value="ئاسایی - 1 مانگ (15,000)">ئاسایی - ١ مانگ (15,000)</option>
+        </select>
+      </div>
+      <textarea id="reqDesc" rows="2" style="width:100%" placeholder="کورتەیەک لەسەر شوێنەکە و ژمارەی پەیوەندی..."></textarea>
+      <div style="margin-top:8px">
+        <button class="btn-primary" onclick="submitRequest()">ناردن بۆ لیستی چاوەڕوان</button>
+      </div>
+      <p id="reqMsg" class="muted"></p>
+    </section>
+
+    <section id="admin" class="panel">
+      <h3>چوونەژوورەوەی ئەدمین</h3>
+      <div id="adminLogin">
+        <div class="row">
+          <input id="adminPhone" type="password" placeholder="075x xxx xxxx" />
+          <button onclick="togglePhoneVis()">👁️</button>
+          <button class="btn-primary" onclick="loginAdmin()">چوونەژوورەوە</button>
+        </div>
+        <div id="adminError" class="error"></div>
+      </div>
+
+      <div id="adminBody" style="display:none">
+        <h4>داواکارییە چاوەڕوانەکان (Pending)</h4>
+        <div id="pendingList"></div>
+        <h4>زیادکردنی ڕیکلامی نوێ</h4>
+        <div class="row">
+          <input id="newTitle" placeholder="ناوی شوێن" />
+          <input id="newCity" placeholder="شار (کۆیە / تەق تەق)" />
+          <select id="newVip">
+            <option value="true">VIP</option>
+            <option value="false">ئاسایی</option>
+          </select>
+          <button class="btn-primary" onclick="addListing()">زیادکردن</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="owner-box">
+      <h3>خاوەن ماڵ</h3>
+      <div class="socials">
+        <a class="social-pill" href="https://www.facebook.com" target="_blank" rel="noopener">Facebook: Mhamad Baxtyar Shexani</a>
+        <a class="social-pill" href="https://www.snapchat.com" target="_blank" rel="noopener">Snapchat: mham4d.baxtir</a>
+        <a class="social-pill" href="https://www.tiktok.com" target="_blank" rel="noopener">TikTok: mhamad._baxtyar</a>
+      </div>
+      <div class="muted">بچوکی هەمووتانم</div>
+    </footer>
+  </main>
+
+  <script>
+    const ADMIN_KEY = "07515136089";
+    const STORAGE_KEY = "kurdistan_dir_v1";
+    const defaultData = {
+      approved: [
+        { id: 1, title: "کافێ و خواردنگەی کۆیە", city: "کۆیە", vip: true, plan: "VIP - 1 مانگ (30,000)", desc: "پارەدان بە FIB • خزمەتگوزاری خێرا" },
+        { id: 2, title: "سەیرانگای تەق تەق", city: "تەق تەق", vip: false, plan: "ئاسایی - 1 هەفتە (8,000)", desc: "شوێنی گشتی و پشوودان" }
+      ],
+      pending: []
+    };
+
+    function loadState() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(defaultData);
+      } catch {
+        return structuredClone(defaultData);
+      }
+    }
+    let state = loadState();
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+    function toggleDark() { document.body.classList.toggle("dark"); }
+    function togglePanel(id) {
+      document.querySelectorAll(".panel").forEach(p => {
+        if (p.id === id) p.classList.toggle("open");
+        else p.classList.remove("open");
+      });
+    }
+    function togglePhoneVis() {
+      const el = document.getElementById("adminPhone");
+      el.type = el.type === "password" ? "tel" : "password";
+    }
+    function loginAdmin() {
+      const val = document.getElementById("adminPhone").value.trim();
+      if (val === ADMIN_KEY) {
+        document.getElementById("adminError").textContent = "";
+        document.getElementById("adminLogin").style.display = "none";
+        document.getElementById("adminBody").style.display = "block";
+        renderPending();
+      } else {
+        document.getElementById("adminError").textContent = "ژمارەی مۆبایلی ئەدمین هەڵەیە.";
+      }
+    }
+    function submitRequest() {
+      const title = document.getElementById("reqName").value.trim();
+      const city = document.getElementById("reqCity").value;
+      const plan = document.getElementById("reqPlan").value;
+      const desc = document.getElementById("reqDesc").value.trim() || "داوای ڕیکلام بە FIB";
+      if (!title) return;
+      state.pending.push({ id: Date.now(), title, city, vip: plan.startsWith("VIP"), plan, desc });
+      saveState();
+      document.getElementById("reqMsg").textContent = "داواکارییەکەت نێردرا بۆ لیستی چاوەڕوان.";
+      document.getElementById("reqName").value = "";
+      document.getElementById("reqDesc").value = "";
+      renderPending();
+    }
+    function approvePending(id) {
+      const item = state.pending.find(x => x.id === id);
+      if (!item) return;
+      state.pending = state.pending.filter(x => x.id !== id);
+      state.approved.unshift(item);
+      saveState();
+      render();
+      renderPending();
+    }
+    function addListing() {
+      const title = document.getElementById("newTitle").value.trim();
+      const city = document.getElementById("newCity").value.trim() || "کۆیە";
+      const vip = document.getElementById("newVip").value === "true";
+      if (!title) return;
+      state.approved.unshift({
+        id: Date.now(), title, city, vip,
+        plan: vip ? "VIP - 1 مانگ (30,000)" : "ئاسایی - 1 مانگ (15,000)",
+        desc: "پشتڕاستکراو • FIB"
+      });
+      saveState();
+      document.getElementById("newTitle").value = "";
+      render();
+    }
+    function renderPending() {
+      const el = document.getElementById("pendingList");
+      if (!state.pending.length) {
+        el.innerHTML = '<p class="muted">هیچ داواکارییەکی چاوەڕوان نییە.</p>';
+        return;
+      }
+      el.innerHTML = state.pending.map(p => `
+        <div class="card" style="margin-bottom:8px">
+          <strong>${p.title}</strong> <span class="muted">(${p.city} — ${p.plan})</span>
+          <div class="muted">${p.desc}</div>
+          <div><button class="btn-primary" onclick="approvePending(${p.id})">پەسەندکردن (دوای FIB)</button></div>
+        </div>
+      `).join("");
+    }
+    function render() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const city = document.getElementById("cityFilter").value;
+      const items = [...state.approved].sort((a, b) => Number(b.vip) - Number(a.vip))
+        .filter(x => (!q || x.title.toLowerCase().includes(q)) && (!city || x.city === city));
+      document.getElementById("grid").innerHTML = items.map(x => `
+        <article class="card">
+          <div>${x.vip ? '<span class="badge-vip">VIP</span>' : '<span class="muted">ئاسایی</span>'}</div>
+          <strong>${x.title}</strong>
+          <div class="muted">${x.city} • ${x.plan}</div>
+          <div>${x.desc}</div>
+        </article>
+      `).join("");
+    }
+    render();
+  </script>
+</body>
+</html>
